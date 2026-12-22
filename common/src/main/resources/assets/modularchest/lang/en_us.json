@@ -1,0 +1,3 @@
+{
+  "message.modularchest.group_too_large": "Too many connected chests (more than %s). They work as separate chests until the group is made smaller."
+}
