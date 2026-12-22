@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,6 +34,7 @@ public abstract class ChestBlockMixin {
             serverPlayer.sendOverlayMessage(Component.translatable("message.modularchest.group_too_large", group.cap()));
             return;
         }
+        if (group.members().size() == 1 && level.getBlockEntity(pos.below()) instanceof JukeboxBlockEntity) return;
         if (group.open(serverPlayer, chest)) {
             player.awardStat(Stats.OPEN_CHEST);
             PiglinAi.angerNearbyPiglins(serverPlayer.level(), player, true);

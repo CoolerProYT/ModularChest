@@ -2,9 +2,9 @@ package com.coolerpromc.modularchest.client;
 
 import com.coolerpromc.modularchest.menu.ModularChestMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -89,24 +89,24 @@ public class ModularChestScreen extends AbstractContainerScreen<ModularChestMenu
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(extractor, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor extractor) {
+        super.extractBackground(extractor);
         int chestHeight = menu.getVisibleRows() * 18 + 17;
-        extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, CHEST_GUI_WIDTH, chestHeight, 256, 256);
-        extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos + chestHeight, 0, 126, CHEST_GUI_WIDTH, 96, 256, 256);
+        extractor.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0, 0, CHEST_GUI_WIDTH, chestHeight, 256, 256);
+        extractor.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos + chestHeight, 0, 126, CHEST_GUI_WIDTH, 96, 256, 256);
 
         if (menu.getMaxOffset() > 0) {
             int x = leftPos + SCROLLBAR_X;
             int y = topPos + SCROLLBAR_Y;
             int bottom = y + SCROLLBAR_TRACK_H;
-            extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x - 4, y - 8, 153, 0, 23, 8, 256, 256);
-            extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x - 4, bottom, 153, 214, 23, 8, 256, 256);
+            extractor.blit(GuiPipeline.TEXTURED, TEXTURE, x - 4, y - 8, 153, 0, 23, 8, 256, 256);
+            extractor.blit(GuiPipeline.TEXTURED, TEXTURE, x - 4, bottom, 153, 214, 23, 8, 256, 256);
             extractor.fill(x - 4, y, x + SCROLLBAR_W, bottom, 0xFFC6C6C6);
-            extractor.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + SCROLLBAR_W, y, 169, 18, 7, SCROLLBAR_TRACK_H, 256, 256);
+            extractor.blit(GuiPipeline.TEXTURED, TEXTURE, x + SCROLLBAR_W, y, 169, 18, 7, SCROLLBAR_TRACK_H, 256, 256);
             extractor.fill(x - 1, y - 1, x + SCROLLBAR_W + 1, bottom + 1, 0xFFFFFFFF);
             extractor.fill(x - 1, y - 1, x + SCROLLBAR_W, bottom, 0xFF373737);
             extractor.fill(x, y, x + SCROLLBAR_W, bottom, 0xFF8B8B8B);
-            extractor.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, x, y + getThumbTop(), SCROLLBAR_W, THUMB_HEIGHT);
+            extractor.blitSprite(GuiPipeline.TEXTURED, SCROLLER, x, y + getThumbTop(), SCROLLBAR_W, THUMB_HEIGHT);
         }
     }
 }

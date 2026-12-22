@@ -169,9 +169,9 @@ public final class ChestGroup implements Container {
                 for (int j = 0; j < SLOTS; j++) {
                     ItemStack target = chest.getItem(j);
                     if (target.isEmpty()) {
-                        if (empty == null) empty = new Slot(chest, j, 0, 0);
+                        if (empty == null) empty = new Slot(chest, j, 0, 0, Slot.Section.CONTAINER);
                     } else if (ItemStack.isSameItemSameComponents(stack, target)) {
-                        new Slot(chest, j, 0, 0).safeInsert(stack);
+                        new Slot(chest, j, 0, 0, Slot.Section.CONTAINER).safeInsert(stack);
                         if (stack.isEmpty()) break;
                     }
                 }

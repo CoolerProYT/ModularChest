@@ -16,6 +16,8 @@ Available for **Fabric** and **NeoForge**.
 
 Trapped chests, copper chests and ender chests are not changed.
 
+A single chest on top of a jukebox still opens the normal jukebox screen. If that chest is joined with other chests, you get the big chest screen, but the jukebox keeps playing discs from the chest above it.
+
 If you keep two chests separate but later connect them another way around, they will still become one group.
 
 ## What happens when I break a chest?
@@ -42,10 +44,10 @@ Use the same value on the server and the client. If they are different, the ches
 
 ## Install
 
-You need Minecraft 26.3 and Java 25. Put the mod on both the client and the server.
+You need Minecraft 26.4 and Java 25. Put the mod on both the client and the server.
 
-- **Fabric:** Fabric Loader 0.19.5 or newer, and Fabric API
-- **NeoForge:** 26.3.0.1-beta or newer
+- **Fabric:** Fabric Loader 0.20.1 or newer, and Fabric API
+- **NeoForge:** 26.4.0.0-beta or newer
 
 CoolerConfig is already inside the jar, so you don't need to download it.
 

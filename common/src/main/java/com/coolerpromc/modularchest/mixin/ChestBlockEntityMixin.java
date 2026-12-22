@@ -4,7 +4,7 @@ import com.coolerpromc.modularchest.block.entity.ChestGroup;
 import com.coolerpromc.modularchest.block.entity.ChestLinks;
 import com.coolerpromc.modularchest.menu.ModularChestMenu;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -76,7 +76,7 @@ public abstract class ChestBlockEntityMixin extends RandomizableContainerBlockEn
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         if (getBlockState().is(Blocks.CHEST)) tag.putInt(MODULAR_CHEST_MASK, modularChest$mask);
         return tag;

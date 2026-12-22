@@ -43,7 +43,7 @@ public class ModularChestMenu extends AbstractContainerMenu {
         for (int i = 0; i < VISIBLE_SLOTS; i++) {
             int row = i / COLS;
             int col = i % COLS;
-            addSlot(new Slot(viewContainer, i, 8 + col * 18, 18 + row * 18) {
+            addSlot(new Slot(viewContainer, i, 8 + col * 18, 18 + row * 18, Slot.Section.CONTAINER) {
                 @Override
                 public boolean isActive() {
                     return getContainerSlot() < totalSlots;
@@ -117,11 +117,11 @@ public class ModularChestMenu extends AbstractContainerMenu {
             if (target.isEmpty()) {
                 if (empty == -1 && actualContainer.canPlaceItem(i, stack)) empty = i;
             } else if (ItemStack.isSameItemSameComponents(stack, target)) {
-                new Slot(actualContainer, i, 0, 0).safeInsert(stack);
+                new Slot(actualContainer, i, 0, 0, Slot.Section.CONTAINER).safeInsert(stack);
             }
         }
         if (!stack.isEmpty() && empty >= 0) {
-            new Slot(actualContainer, empty, 0, 0).safeInsert(stack);
+            new Slot(actualContainer, empty, 0, 0, Slot.Section.CONTAINER).safeInsert(stack);
         }
         return stack.getCount() < count;
     }

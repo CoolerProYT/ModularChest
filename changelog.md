@@ -1,3 +1,8 @@
+## 26.4.0.0
+### Changed
+- Updated to Minecraft 26.4.
+- A single chest on a jukebox opens the new jukebox screen, like in vanilla.
+
 ## 26.3.0.0
 ### Changed
 - Updated to Minecraft 26.3.
