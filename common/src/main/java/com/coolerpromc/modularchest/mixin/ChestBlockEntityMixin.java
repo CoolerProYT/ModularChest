@@ -96,7 +96,6 @@ public abstract class ChestBlockEntityMixin extends RandomizableContainerBlockEn
 
     @Override
     public void setBlockState(BlockState state) {
-        // The left/right type decides which chest of a pair comes first, so a cached group is stale after it changes.
         if (state != getBlockState() && state.is(Blocks.CHEST)) ChestGroup.invalidate(level);
         super.setBlockState(state);
     }

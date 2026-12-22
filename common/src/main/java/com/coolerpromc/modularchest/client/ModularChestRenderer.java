@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
@@ -54,7 +54,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
     private static final float LID_INSET = 1f / 512f;
     private static final float LID_THICKNESS = (LID_TOP - BODY_TOP) / 16f;
 
-    /** In texture pixels. Quads of different sizes share edges, and without a slight overlap the background shines through. */
     private static final float OVERLAP = 1f / 128f;
 
     private static final int BODY_V = 33, LID_BAND_V = 14;
@@ -138,7 +137,7 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         for (ChestBlockEntity member : group.members()) {
             BlockPos pos = member.getBlockPos();
             BlockPos offset = pos.subtract(be.getBlockPos()).rotate(inverse);
-            state.lightByOffset.put(offset, LevelRenderer.getLightCoords(be.getLevel(), pos));
+            state.lightByOffset.put(offset, LightCoordsUtil.getLightCoords(be.getLevel(), pos));
             ModelFeatureRenderer.CrumblingOverlay breaking = breakProgress(pos, cameraPosition);
             if (breaking != null) state.breaking.put(offset, breaking);
         }
@@ -146,7 +145,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         state.open = be.getOpenNess(partialTicks);
     }
 
-    /** The direction most members face, so adding or breaking one chest does not turn the whole formation around. */
     private static Direction commonFacing(ChestGroup group) {
         int[] counts = new int[4];
         for (ChestBlockEntity member : group.members()) {
@@ -159,9 +157,10 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return best;
     }
 
-    /** Vanilla passes no break progress to renderers that render off screen, so it has to be looked up here. */
     private static ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress(BlockPos pos, Vec3 camera) {
-        SortedSet<BlockDestructionProgress> progress = Minecraft.getInstance().levelRenderer.destructionProgress.get(pos.asLong());
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return null;
+        SortedSet<BlockDestructionProgress> progress = level.destructionProgress().get(pos.asLong());
         if (progress == null || progress.isEmpty()) return null;
         PoseStack pose = new PoseStack();
         pose.translate(pos.getX() - camera.x(), pos.getY() - camera.y(), pos.getZ() - camera.z());
@@ -195,7 +194,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         });
     }
 
-    /** Draws the whole mesh, or only the part that belongs to one chest when {@code onlyCell} is not negative. */
     private static void render(Mesh mesh, PoseStack.Pose basePose, VertexConsumer vc, float facingYRot, float lid,
                                Lighting lighting, int onlyCell) {
         boolean open = lid > 1f / 256f;
@@ -207,9 +205,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         for (int i = 0; i < lidPoses.length; i++) {
             Hinge hinge = mesh.lids().get(i);
             PoseStack.Pose pose = basePose.copy();
-            // An open lid can swing into a taller chest or another lid. Making each lid a different hair smaller keeps
-            // their faces out of the same plane, where they would flicker. A side that touches a taller chest grows into
-            // it instead, so no gap shows there.
             float inset = open ? (1 + i % 4) * LID_INSET : 0f;
             float left = hinge.left() + (hinge.wallLeft() ? -inset : inset);
             float right = hinge.right() + (hinge.wallRight() ? inset : -inset);
@@ -237,10 +232,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         }
     }
 
-    /**
-     * Light for every point of a mesh. Two chests share the brighter light, like a vanilla double chest. Larger groups
-     * blend the light of neighbouring chests, so there is no step in brightness where two chests meet.
-     */
     private record Lighting(int uniform, List<BlockPos> cells, float @Nullable [][] block, float @Nullable [][] sky) {
         static Lighting of(Mesh mesh, Map<BlockPos, Integer> lightByCell, int fallback) {
             List<BlockPos> cells = mesh.cells();
@@ -280,7 +271,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         }
     }
 
-    /** For each cell and each of its 8 corners, the cells that touch that corner. */
     private static int[][][] cornerCells(List<BlockPos> cells, Map<BlockPos, Integer> index) {
         int[][][] result = new int[cells.size()][8][];
         for (int i = 0; i < result.length; i++) {
@@ -456,7 +446,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return sign > 0 ? 16 * minCell + 3 : -(16 * maxCell + 12);
     }
 
-    /** True when the pixel column at (x, z) is inside the chests of layer y that also have a chest in layer {@code otherY}. */
     private static boolean filled(Set<BlockPos> s, int x, int y, int z, int otherY) {
         int cx = Math.floorDiv(x, 16), cz = Math.floorDiv(z, 16);
         if (!inBoth(s, cx, y, cz, otherY)) return false;
@@ -471,10 +460,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return s.contains(new BlockPos(x, y, z)) && (otherY == y || s.contains(new BlockPos(x, otherY, z)));
     }
 
-    /**
-     * Adds the horizontal surface of a chest that has no chest at {@code otherY}. It reaches one pixel into neighbours
-     * that do have one, up to their wall.
-     */
     private static void addSurface(Set<BlockPos> s, BlockPos c, int otherY, int cell, Mask m, Set<Long> claimed) {
         int y = c.getY(), minX = 16 * c.getX(), minZ = 16 * c.getZ();
         for (int x = minX - 1; x <= minX + 16; x++) {
@@ -488,7 +473,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         }
     }
 
-    /** Marks where a surface runs into a wall, so it gets no border there. */
     private static void continueIntoWalls(Set<BlockPos> s, int y, int otherY, Mask m) {
         for (long key : m.owner.keySet()) {
             for (int dx = -2; dx <= 2; dx++) {
@@ -601,7 +585,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
                 int plane = alongX ? (dz > 0 ? z + 1 : z) : (dx > 0 ? x + 1 : x);
                 int along = alongX ? x : z;
                 if (top.isCont(x + dx, z + dz)) {
-                    // Behind a taller chest's wall while closed, but it can swing into view when the lid opens.
                     Mask hidden = hiddenLines.computeIfAbsent(plane, k -> new Mask());
                     for (int v = v0; v < v1; v++) {
                         hidden.add(along, v, e.getValue());
@@ -761,7 +744,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return pr.tileStart() + Math.floorMod(g - phase, pr.tileLen());
     }
 
-    /** The border of a flat surface is two pixels wide; this finds the second pixel where the outline turns inwards. */
     private static boolean atInnerCorner(Mask m, int a, int b) {
         for (int da = -1; da <= 1; da += 2) {
             for (int db = -1; db <= 1; db += 2) {
@@ -965,7 +947,6 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
             pos[k * 3] = p[o][0];
             pos[k * 3 + 1] = p[o][1];
             pos[k * 3 + 2] = p[o][2];
-            // Stay just inside the texels, so rounding never picks up the neighbouring one.
             uv[k * 2] = (uvs[o][0] + Math.signum((ua0 + ua1) / 2f - uvs[o][0]) * OVERLAP) / 64f;
             uv[k * 2 + 1] = (uvs[o][1] + Math.signum((vb0 + vb1) / 2f - uvs[o][1]) * OVERLAP) / 64f;
         }

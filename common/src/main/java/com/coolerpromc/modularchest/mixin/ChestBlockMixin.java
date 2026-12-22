@@ -30,7 +30,6 @@ public abstract class ChestBlockMixin {
         if (chest == null) return;
         ChestGroup group = ChestGroup.find(chest);
         if (group.oversized()) {
-            // Fall through to vanilla opening, and say why the group did not open.
             serverPlayer.sendOverlayMessage(Component.translatable("message.modularchest.group_too_large", group.cap()));
             return;
         }

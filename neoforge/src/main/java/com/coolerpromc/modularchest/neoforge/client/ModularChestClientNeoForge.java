@@ -7,7 +7,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 
 import static com.coolerpromc.modularchest.Constants.MODID;
 
@@ -15,7 +15,7 @@ import static com.coolerpromc.modularchest.Constants.MODID;
 public class ModularChestClientNeoForge {
     @SubscribeEvent
     public static void onEntityRenderersRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(BlockEntityType.CHEST, NeoForgeModularChestRenderer::new);
+        event.registerBlockEntityRenderer(BlockEntityTypes.CHEST, NeoForgeModularChestRenderer::new);
     }
 
     @SubscribeEvent

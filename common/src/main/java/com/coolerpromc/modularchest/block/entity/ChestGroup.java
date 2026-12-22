@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -73,7 +74,6 @@ public final class ChestGroup implements Container {
             ChestBlockEntity chest = queue.remove();
             members.add(chest);
             if (members.size() > cap) {
-                // Too many connected chests: every chest in the set acts on its own, like vanilla.
                 ChestGroup alone = new ChestGroup(List.of(start), version, cap, true);
                 ChestLinks.of(start).modularChest$setGroup(alone);
                 return alone;
@@ -119,7 +119,6 @@ public final class ChestGroup implements Container {
         ChestLinks.of(chest).modularChest$setMask(mask);
     }
 
-    /** True when the connected chests exceed the configured maximum, so this chest acts alone. */
     public boolean oversized() {
         return oversized;
     }
@@ -141,7 +140,7 @@ public final class ChestGroup implements Container {
             if (ChestBlock.isChestBlockedAt(player.level(), chest.getBlockPos())) return false;
             if (!chest.canOpen(player)) {
                 if (!player.isSpectator()) {
-                    BaseContainerBlockEntity.sendChestLockedNotifications(chest.getBlockPos().getCenter(), player, chest.getDisplayName());
+                    BaseContainerBlockEntity.sendChestLockedNotifications(Vec3.atCenterOf(chest.getBlockPos()), player, chest.getDisplayName());
                 }
                 return false;
             }

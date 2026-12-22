@@ -42,10 +42,10 @@ Use the same value on the server and the client. If they are different, the ches
 
 ## Install
 
-You need Minecraft 26.1.2 and Java 25. Put the mod on both the client and the server.
+You need Minecraft 26.2 and Java 25. Put the mod on both the client and the server.
 
-- **Fabric:** Fabric Loader 0.18.6 or newer, and Fabric API
-- **NeoForge:** 26.1.2.7-beta or newer
+- **Fabric:** Fabric Loader 0.19.5 or newer, and Fabric API
+- **NeoForge:** 26.2.0.88 or newer
 
 CoolerConfig is already inside the jar, so you don't need to download it.
 
@@ -53,7 +53,7 @@ CoolerConfig is already inside the jar, so you don't need to download it.
 
 Back up your world first.
 
-Version 26.1.2.1 removes the old `modularchest:modular_chest` block. If you used it, take your items out and break those chests **before** you update.
+Very old versions (before 26.1.2.1) had their own `modularchest:modular_chest` block, and it is gone now. If you still have some in your world, take your items out and break those chests **before** you update.
 
 If your world already has normal chests next to each other, they may join together after you add this mod.
 

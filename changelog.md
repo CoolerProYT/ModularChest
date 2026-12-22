@@ -1,3 +1,7 @@
+## 26.2.0.0
+### Changed
+- Updated to Minecraft 26.2.
+
 ## 26.1.2.1
 ### Added
 - Regular chests connect in any direction and open as one scrollable inventory.
