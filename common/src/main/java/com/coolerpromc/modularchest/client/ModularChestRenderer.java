@@ -7,11 +7,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -189,9 +193,19 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
 
         state.breaking.forEach((offset, breaking) -> {
             int cell = mesh.cells().indexOf(offset);
-            snc.submitCustomGeometry(poseStack, ModelBakery.DESTROY_TYPES.get(breaking.progress()), (basePose, vc) ->
+            submitCracks(poseStack, snc, ModelBakery.DESTROY_TYPES.get(breaking.progress()), (basePose, vc) ->
                 render(mesh, basePose, new SheetedDecalTextureGenerator(vc, breaking.cameraPose(), 1f), facingYRot, lid, lighting, cell));
         });
+    }
+
+    private static void submitCracks(PoseStack poseStack, SubmitNodeCollector snc, RenderType type,
+                                     SubmitNodeCollector.CustomGeometryRenderer geometry) {
+        OrderedSubmitNodeCollector afterChest = snc.order(1);
+        if (afterChest instanceof SubmitNodeCollection collection) {
+            collection.solid.submit(new CustomFeatureRenderer.Submit(poseStack.last().copy(), type, geometry));
+        } else {
+            afterChest.submitCustomGeometry(poseStack, type, geometry);
+        }
     }
 
     private static void render(Mesh mesh, PoseStack.Pose basePose, VertexConsumer vc, float facingYRot, float lid,

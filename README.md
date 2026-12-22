@@ -42,10 +42,10 @@ Use the same value on the server and the client. If they are different, the ches
 
 ## Install
 
-You need Minecraft 26.2 and Java 25. Put the mod on both the client and the server.
+You need Minecraft 26.3 and Java 25. Put the mod on both the client and the server.
 
 - **Fabric:** Fabric Loader 0.19.5 or newer, and Fabric API
-- **NeoForge:** 26.2.0.88 or newer
+- **NeoForge:** 26.3.0.1-beta or newer
 
 CoolerConfig is already inside the jar, so you don't need to download it.
 
