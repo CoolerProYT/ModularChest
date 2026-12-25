@@ -1,7 +1,7 @@
 package com.coolerpromc.modularchest.fabric.platform;
 
 import com.coolerpromc.modularchest.platform.service.IPlatformHelper;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -33,7 +33,7 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
     public <D> void openMenu(ServerPlayer player, MenuProvider provider, StreamCodec<? super RegistryFriendlyByteBuf, D> streamCodec, D data) {
-        player.openMenu(new ExtendedMenuProvider<>() {
+        player.openMenu(new ExtendedScreenHandlerFactory<D>() {
             @Override
             public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
                 return provider.createMenu(containerId, inventory, player);

@@ -18,6 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ChestBlock.class)
@@ -30,14 +31,20 @@ public abstract class ChestBlockMixin {
         if (chest == null) return;
         ChestGroup group = ChestGroup.find(chest);
         if (group.oversized()) {
-            serverPlayer.sendOverlayMessage(Component.translatable("message.modularchest.group_too_large", group.cap()));
+            serverPlayer.displayClientMessage(Component.translatable("message.modularchest.group_too_large", group.cap()), true);
             return;
         }
         if (group.open(serverPlayer, chest)) {
             player.awardStat(Stats.OPEN_CHEST);
-            PiglinAi.angerNearbyPiglins(serverPlayer.level(), player, true);
+            PiglinAi.angerNearbyPiglins(player, true);
         }
-        cir.setReturnValue(InteractionResult.SUCCESS);
+        cir.setReturnValue(InteractionResult.CONSUME);
+    }
+
+    @Inject(method = "onRemove", at = @At("HEAD"))
+    private void modularChest$moveItems(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving, CallbackInfo ci) {
+        if (!state.is(Blocks.CHEST) || newState.is(Blocks.CHEST) || level.isClientSide()) return;
+        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) ChestGroup.redistribute(chest);
     }
 
     @Inject(method = "getContainer", at = @At("HEAD"), cancellable = true)

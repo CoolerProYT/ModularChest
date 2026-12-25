@@ -6,9 +6,8 @@ import com.coolerpromc.modularchest.platform.util.BlockEntityTypeFactory;
 import com.coolerpromc.modularchest.platform.util.CreativeTabOutput;
 import com.coolerpromc.modularchest.platform.util.MenuFactory;
 import com.coolerpromc.modularchest.platform.util.RegistryHandler;
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,7 +34,8 @@ public class FabricRegistryHelper implements IRegistryHelper {
     @Override
     public <T extends Block> RegistryHandler.Blocks<T> registerBlock(String name, Function<BlockBehaviour.Properties, T> func, BlockBehaviour.Properties p) {
         ResourceKey<Block> key = IRegistryHelper.blockKey(name);
-        Holder<T> holder = Registry.registerForHolder(BuiltInRegistries.BLOCK, key, func.apply(p.setId(key)));
+        T value = Registry.register(BuiltInRegistries.BLOCK, key, func.apply(p));
+        Holder<Block> holder = BuiltInRegistries.BLOCK.wrapAsHolder(value);
 
         return new RegistryHandler.Blocks<>() {
             @Override
@@ -45,12 +45,12 @@ public class FabricRegistryHelper implements IRegistryHelper {
 
             @Override
             public Holder<Block> holder() {
-                return (Holder<Block>) holder;
+                return holder;
             }
 
             @Override
             public T get() {
-                return holder.value();
+                return value;
             }
         };
     }
@@ -58,7 +58,8 @@ public class FabricRegistryHelper implements IRegistryHelper {
     @Override
     public <T extends Item> RegistryHandler.Items<T> registerItem(String name, Function<Item.Properties, T> func, Item.Properties p) {
         ResourceKey<Item> key = IRegistryHelper.itemKey(name);
-        Holder<T> holder = Registry.registerForHolder(BuiltInRegistries.ITEM, key, func.apply(p.setId(key)));
+        T value = Registry.register(BuiltInRegistries.ITEM, key, func.apply(p));
+        Holder<Item> holder = BuiltInRegistries.ITEM.wrapAsHolder(value);
 
         return new RegistryHandler.Items<>() {
             @Override
@@ -68,53 +69,56 @@ public class FabricRegistryHelper implements IRegistryHelper {
 
             @Override
             public Holder<Item> holder() {
-                return (Holder<Item>) holder;
+                return holder;
             }
 
             @Override
             public T get() {
-                return holder.value();
+                return value;
             }
         };
     }
 
     @Override
     public <T extends BlockEntity> RegistryHandler.BlockEntities<T> registerBlockEntityType(String name, BlockEntityTypeFactory<T> factory, Supplier<? extends Block>... blocks) {
-        Holder<BlockEntityType<T>> holder = Registry.registerForHolder(BuiltInRegistries.BLOCK_ENTITY_TYPE, Constants.id(name), FabricBlockEntityTypeBuilder.create(factory::create, Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)).build());
+        BlockEntityType<T> value = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Constants.id(name), BlockEntityType.Builder.of(factory::create, Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)).build(null));
+        Holder<BlockEntityType<?>> holder = BuiltInRegistries.BLOCK_ENTITY_TYPE.wrapAsHolder(value);
 
         return new RegistryHandler.BlockEntities<>() {
             @Override
             public Holder<BlockEntityType<?>> holder() {
-                return (Holder<BlockEntityType<?>>) (Holder<?>) holder;
+                return holder;
             }
 
             @Override
             public BlockEntityType<T> get() {
-                return holder.value();
+                return value;
             }
         };
     }
 
     @Override
     public <T extends AbstractContainerMenu, D> RegistryHandler<MenuType<?>, MenuType<T>> registerMenuType(String name, MenuFactory<T, D> factory, StreamCodec<? super RegistryFriendlyByteBuf, D> data) {
-        Holder<MenuType<T>> holder = Registry.registerForHolder(BuiltInRegistries.MENU, Constants.id(name), new ExtendedMenuType<>(factory::create, data));
+        MenuType<T> value = Registry.register(BuiltInRegistries.MENU, Constants.id(name), new ExtendedScreenHandlerType<>(factory::create, data));
+        Holder<MenuType<?>> holder = BuiltInRegistries.MENU.wrapAsHolder(value);
 
         return new RegistryHandler<>() {
             @Override
             public Holder<MenuType<?>> holder() {
-                return (Holder<MenuType<?>>) (Holder<?>) holder;
+                return holder;
             }
 
             @Override
             public MenuType<T> get() {
-                return holder.value();
+                return value;
             }
         };
     }
 
     @Override
     public RegistryHandler<CreativeModeTab, CreativeModeTab> registerCreativeTab(String name, Component title, Supplier<ItemStack> icon, BiConsumer<CreativeTabOutput, CreativeModeTab.ItemDisplayParameters> entries) {
-        Holder<CreativeModeTab> holder = Registry.registerForHolder(BuiltInRegistries.CREATIVE_MODE_TAB, Constants.id(name), FabricCreativeModeTab.builder().icon(icon).title(title).displayItems((parameters, output) -> entries.accept(output::accept, parameters)).build());
+        CreativeModeTab value = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Constants.id(name), FabricItemGroup.builder().icon(icon).title(title).displayItems((parameters, output) -> entries.accept(output::accept, parameters)).build());
+        Holder<CreativeModeTab> holder = BuiltInRegistries.CREATIVE_MODE_TAB.wrapAsHolder(value);
 
         return new RegistryHandler<>() {
             @Override
@@ -124,7 +128,7 @@ public class FabricRegistryHelper implements IRegistryHelper {
 
             @Override
             public CreativeModeTab get() {
-                return holder.value();
+                return value;
             }
         };
     }

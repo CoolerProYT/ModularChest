@@ -3,24 +3,23 @@ package com.coolerpromc.modularchest.block.entity;
 import com.coolerpromc.modularchest.config.ModConfig;
 import com.coolerpromc.modularchest.menu.MenuOpenData;
 import com.coolerpromc.modularchest.menu.ModularChestMenu;
+import com.coolerpromc.modularchest.mixin.BaseContainerBlockEntityAccessor;
 import com.coolerpromc.modularchest.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -29,28 +28,35 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class ChestGroup implements Container {
     private static final int SLOTS = 27;
-    private static final WeakHashMap<Level, Long> REVISIONS = new WeakHashMap<>();
+    private static final WeakHashMap<Level, AtomicLong> REVISIONS = new WeakHashMap<>();
     private final List<ChestBlockEntity> members;
+    private final AtomicLong revisions;
     private final long revision;
     private final int cap;
     private final boolean oversized;
 
-    private ChestGroup(List<ChestBlockEntity> members, long revision, int cap, boolean oversized) {
+    private ChestGroup(List<ChestBlockEntity> members, AtomicLong revisions, long revision, int cap, boolean oversized) {
         this.members = List.copyOf(members);
+        this.revisions = revisions;
         this.revision = revision;
         this.cap = cap;
         this.oversized = oversized;
     }
 
-    public static synchronized void invalidate(Level level) {
-        if (level != null) REVISIONS.merge(level, 1L, Long::sum);
+    public static void invalidate(Level level) {
+        if (level != null) revisions(level).incrementAndGet();
     }
 
-    private static synchronized long revision(Level level) {
-        return REVISIONS.getOrDefault(level, 0L);
+    private static synchronized AtomicLong revisions(Level level) {
+        return REVISIONS.computeIfAbsent(level, key -> new AtomicLong());
+    }
+
+    public boolean isCurrent() {
+        return revision == revisions.get() && cap == ModConfig.maxGroupSize();
     }
 
     public static ChestBlockEntity at(Level level, BlockPos pos) {
@@ -60,10 +66,11 @@ public final class ChestGroup implements Container {
 
     public static ChestGroup find(ChestBlockEntity start) {
         Level level = start.getLevel();
-        long version = revision(level);
         ChestGroup cached = ChestLinks.of(start).modularChest$getGroup();
+        if (cached != null && cached.isCurrent()) return cached;
+        AtomicLong revisions = revisions(level);
+        long version = revisions.get();
         int cap = ModConfig.maxGroupSize();
-        if (cached != null && cached.revision == version && cached.cap == cap) return cached;
 
         List<ChestBlockEntity> members = new ArrayList<>();
         Set<BlockPos> visited = new HashSet<>();
@@ -74,7 +81,7 @@ public final class ChestGroup implements Container {
             ChestBlockEntity chest = queue.remove();
             members.add(chest);
             if (members.size() > cap) {
-                ChestGroup alone = new ChestGroup(List.of(start), version, cap, true);
+                ChestGroup alone = new ChestGroup(List.of(start), revisions, version, cap, true);
                 ChestLinks.of(start).modularChest$setGroup(alone);
                 return alone;
             }
@@ -94,7 +101,7 @@ public final class ChestGroup implements Container {
         if (members.size() == 2 && members.getFirst().getBlockState().getValue(ChestBlock.TYPE) == ChestType.LEFT) {
             members = members.reversed();
         }
-        ChestGroup group = new ChestGroup(members, version, cap, false);
+        ChestGroup group = new ChestGroup(members, revisions, version, cap, false);
         for (ChestBlockEntity member : members) {
             ChestLinks.of(member).modularChest$setGroup(group);
         }
@@ -138,12 +145,7 @@ public final class ChestGroup implements Container {
     public boolean open(ServerPlayer player, ChestBlockEntity clicked) {
         for (ChestBlockEntity chest : members) {
             if (ChestBlock.isChestBlockedAt(player.level(), chest.getBlockPos())) return false;
-            if (!chest.canOpen(player)) {
-                if (!player.isSpectator()) {
-                    BaseContainerBlockEntity.sendChestLockedNotifications(Vec3.atCenterOf(chest.getBlockPos()), player, chest.getDisplayName());
-                }
-                return false;
-            }
+            if (!chest.canOpen(player)) return false;
         }
         for (ChestBlockEntity chest : members) chest.unpackLootTable(player);
         Component title = clicked.getDisplayName();
@@ -156,8 +158,12 @@ public final class ChestGroup implements Container {
         return true;
     }
 
+    private static boolean isLocked(ChestBlockEntity chest) {
+        return !((BaseContainerBlockEntityAccessor) chest).modularChest$getLockKey().equals(LockCode.NO_LOCK);
+    }
+
     public static void redistribute(ChestBlockEntity removed) {
-        if (removed.getLootTable() != null || removed.isLocked() || removed.isEmpty()) return;
+        if (removed.getLootTable() != null || isLocked(removed) || removed.isEmpty()) return;
         ChestGroup group = find(removed);
         if (group.oversized()) return;
         for (int i = 0; i < SLOTS; i++) {
@@ -165,7 +171,7 @@ public final class ChestGroup implements Container {
             if (stack.isEmpty()) continue;
             Slot empty = null;
             for (ChestBlockEntity chest : group.members) {
-                if (chest == removed || chest.getLootTable() != null || chest.isLocked() || chest.isRemoved()) continue;
+                if (chest == removed || chest.getLootTable() != null || isLocked(chest) || chest.isRemoved()) continue;
                 for (int j = 0; j < SLOTS; j++) {
                     ItemStack target = chest.getItem(j);
                     if (target.isEmpty()) {
@@ -219,7 +225,7 @@ public final class ChestGroup implements Container {
     @Override
     public boolean stillValid(Player player) {
         if (root().isRemoved() || root().getLevel() != player.level()) return false;
-        if (revision != revision(player.level()) && !members.equals(find(root()).members)) return false;
+        if (!isCurrent() && !members.equals(find(root()).members)) return false;
         for (ChestBlockEntity chest : members) {
             if (chest.stillValid(player)) return true;
         }
@@ -227,12 +233,12 @@ public final class ChestGroup implements Container {
     }
 
     @Override
-    public void startOpen(ContainerUser user) {
+    public void startOpen(Player user) {
         root().startOpen(user);
     }
 
     @Override
-    public void stopOpen(ContainerUser user) {
+    public void stopOpen(Player user) {
         root().stopOpen(user);
     }
 

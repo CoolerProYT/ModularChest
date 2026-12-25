@@ -14,7 +14,7 @@ Available for **Fabric** and **NeoForge**.
 - **Join only one group:** hold Shift and click on a chest to place the new one. It only connects to the chest you clicked.
 - **Shift-click items:** if the page you see is full, items go to free space on the other pages.
 
-Trapped chests, copper chests and ender chests are not changed.
+Trapped chests and ender chests are not changed.
 
 If you keep two chests separate but later connect them another way around, they will still become one group.
 
@@ -42,18 +42,16 @@ Use the same value on the server and the client. If they are different, the ches
 
 ## Install
 
-You need Minecraft 26.2 and Java 25. Put the mod on both the client and the server.
+You need Minecraft 1.21.1 and Java 21. Put the mod on both the client and the server.
 
-- **Fabric:** Fabric Loader 0.19.5 or newer, and Fabric API
-- **NeoForge:** 26.2.0.88 or newer
+- **Fabric:** Fabric Loader 0.18.4 or newer, and Fabric API
+- **NeoForge:** 21.1.80 or newer
 
 CoolerConfig is already inside the jar, so you don't need to download it.
 
 ## Before you update
 
 Back up your world first.
-
-Very old versions (before 26.1.2.1) had their own `modularchest:modular_chest` block, and it is gone now. If you still have some in your world, take your items out and break those chests **before** you update.
 
 If your world already has normal chests next to each other, they may join together after you add this mod.
 

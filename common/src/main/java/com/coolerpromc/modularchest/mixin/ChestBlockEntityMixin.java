@@ -16,8 +16,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -62,13 +60,13 @@ public abstract class ChestBlockEntityMixin extends RandomizableContainerBlockEn
     }
 
     @Inject(method = "saveAdditional", at = @At("TAIL"))
-    private void modularChest$save(ValueOutput output, CallbackInfo ci) {
-        if (modularChest$mask != 0) output.putInt(MODULAR_CHEST_MASK, modularChest$mask);
+    private void modularChest$save(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
+        if (modularChest$mask != 0) tag.putInt(MODULAR_CHEST_MASK, modularChest$mask);
     }
 
     @Inject(method = "loadAdditional", at = @At("TAIL"))
-    private void modularChest$load(ValueInput input, CallbackInfo ci) {
-        int mask = input.getIntOr(MODULAR_CHEST_MASK, 0);
+    private void modularChest$load(CompoundTag tag, HolderLookup.Provider registries, CallbackInfo ci) {
+        int mask = tag.getInt(MODULAR_CHEST_MASK);
         if (mask != modularChest$mask) {
             modularChest$mask = mask;
             ChestGroup.invalidate(level);
@@ -105,14 +103,6 @@ public abstract class ChestBlockEntityMixin extends RandomizableContainerBlockEn
         if (getBlockState().is(Blocks.CHEST)) ChestGroup.invalidate(level);
         modularChest$group = null;
         super.setRemoved();
-    }
-
-    @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (state.is(Blocks.CHEST) && level instanceof ServerLevel) {
-            ChestGroup.redistribute((ChestBlockEntity) (Object) this);
-        }
-        super.preRemoveSideEffects(pos, state);
     }
 
     @Inject(method = "recheckOpen", at = @At("HEAD"), cancellable = true)

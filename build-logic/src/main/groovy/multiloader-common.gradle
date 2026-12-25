@@ -4,10 +4,28 @@ plugins {
 }
 
 repositories {
+    mavenCentral()
     maven {
         name = 'CoolerProMC'
         url = 'https://maven.coolerpromc.com/releases'
     }
+    exclusiveContent {
+        forRepositories(
+                maven {
+                    name = 'ParchmentMC'
+                    url = 'https://maven.parchmentmc.org/'
+                },
+                maven {
+                    name = 'NeoForge'
+                    url = 'https://maven.neoforged.net/releases'
+                }
+        )
+        filter { includeGroup('org.parchmentmc.data') }
+    }
+}
+
+dependencies {
+    compileOnly('org.jspecify:jspecify:1.0.0')
 }
 
 base {

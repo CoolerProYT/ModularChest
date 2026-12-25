@@ -1,7 +1,6 @@
 package com.coolerpromc.modularchest.menu;
 
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -93,12 +92,12 @@ public class OffsetContainer implements Container {
     }
 
     @Override
-    public void startOpen(ContainerUser player) {
+    public void startOpen(Player player) {
         backing.startOpen(player);
     }
 
     @Override
-    public void stopOpen(ContainerUser player) {
+    public void stopOpen(Player player) {
         backing.stopOpen(player);
     }
 

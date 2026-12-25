@@ -51,7 +51,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
     @Override
     public <T extends Block> RegistryHandler.Blocks<T> registerBlock(String name, Function<BlockBehaviour.Properties, T> func, BlockBehaviour.Properties p) {
-        DeferredBlock<T> holder = BLOCKS.registerBlock(name, func, () -> p);
+        DeferredBlock<T> holder = BLOCKS.registerBlock(name, func, p);
 
         return new RegistryHandler.Blocks<>() {
             @Override
@@ -78,7 +78,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
     @Override
     public <T extends Item> RegistryHandler.Items<T> registerItem(String name, Function<Item.Properties, T> func, Item.Properties p) {
-        DeferredItem<T> holder = ITEMS.registerItem(name, func, () -> p);
+        DeferredItem<T> holder = ITEMS.registerItem(name, func, p);
 
         return new RegistryHandler.Items<>() {
             @Override
@@ -106,7 +106,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
     @SafeVarargs
     @Override
     public final <T extends BlockEntity> RegistryHandler.BlockEntities<T> registerBlockEntityType(String name, BlockEntityTypeFactory<T> factory, Supplier<? extends Block>... blocks) {
-        DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> holder = BLOCK_ENTITY_TYPES.register(name, () -> new BlockEntityType<>(factory::create, Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)));
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> holder = BLOCK_ENTITY_TYPES.register(name, () -> BlockEntityType.Builder.of(factory::create, Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new)).build(null));
 
         return new RegistryHandler.BlockEntities<>() {
             @Override

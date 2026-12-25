@@ -2,9 +2,9 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.coolerpromc.modularchest.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "mixins": ["ChestBlockMixin", "ChestBlockEntityMixin", "ChestPlacementMixin"],
-  "client": [],
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ChestBlockMixin", "ChestBlockEntityMixin", "BaseContainerBlockEntityAccessor", "ChestPlacementMixin"],
+  "client": ["LevelRendererAccessor"],
   "server": [],
   "injectors": {
     "defaultRequire": 1

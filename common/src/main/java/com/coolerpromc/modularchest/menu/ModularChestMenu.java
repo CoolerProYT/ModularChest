@@ -56,7 +56,15 @@ public class ModularChestMenu extends AbstractContainerMenu {
             });
         }
 
-        addStandardInventorySlots(playerInventory, 8, 31 + getVisibleRows() * 18);
+        int inventoryY = 31 + getVisibleRows() * 18;
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < COLS; col++) {
+                addSlot(new Slot(playerInventory, col + (row + 1) * COLS, 8 + col * 18, inventoryY + row * 18));
+            }
+        }
+        for (int col = 0; col < COLS; col++) {
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, inventoryY + 58));
+        }
 
         addDataSlot(new DataSlot() {
             @Override
