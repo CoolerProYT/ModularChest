@@ -11,6 +11,8 @@ public interface ChestLinks {
 
     void modularChest$setGroup(ChestGroup group);
 
+    boolean modularChest$hasLootTable();
+
     static ChestLinks of(ChestBlockEntity chest) {
         return (ChestLinks) chest;
     }

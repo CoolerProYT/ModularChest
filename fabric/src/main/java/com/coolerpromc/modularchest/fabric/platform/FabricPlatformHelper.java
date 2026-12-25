@@ -1,18 +1,19 @@
 package com.coolerpromc.modularchest.fabric.platform;
 
 import com.coolerpromc.modularchest.platform.service.IPlatformHelper;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Consumer;
 
 public class FabricPlatformHelper implements IPlatformHelper {
 
@@ -32,8 +33,8 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
-    public <D> void openMenu(ServerPlayer player, MenuProvider provider, StreamCodec<? super RegistryFriendlyByteBuf, D> streamCodec, D data) {
-        player.openMenu(new ExtendedMenuProvider<>() {
+    public void openMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> data) {
+        player.openMenu(new ExtendedScreenHandlerFactory() {
             @Override
             public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
                 return provider.createMenu(containerId, inventory, player);
@@ -45,8 +46,8 @@ public class FabricPlatformHelper implements IPlatformHelper {
             }
 
             @Override
-            public D getScreenOpeningData(ServerPlayer player) {
-                return data;
+            public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buf) {
+                data.accept(buf);
             }
         });
     }

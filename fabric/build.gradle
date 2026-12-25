@@ -1,18 +1,21 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
     id "me.modmuss50.mod-publish-plugin"
 }
 repositories {
     maven { url = 'https://maven.coolerpromc.com/releases/' }
 }
 dependencies {
-    localRuntime("com.coolerpromc.mctest:mctest-fabric-26.2:26.2.0.2") { transitive = false }
     minecraft("com.mojang:minecraft:${minecraft_version}")
-    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+    mappings(loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
+    })
+    modImplementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
 
-    implementation include("com.coolerpromc.coolerconfig:coolerconfig-fabric-${minecraft_version}:${cooler_config_version}")
+    modImplementation include("com.coolerpromc.coolerconfig:coolerconfig-fabric-${minecraft_version}:${cooler_config_version}")
 }
 
 loom {
@@ -36,6 +39,13 @@ loom {
     }
 }
 
+processResources {
+    // Only Forge has a refmap
+    filesMatching('*.mixins.json') {
+        filter { line -> line.contains('"refmap"') ? null : line }
+    }
+}
+
 // Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
@@ -56,7 +66,7 @@ sourceSets.configureEach {
 }
 
 publishMods {
-    file.set(jar.archiveFile)
+    file.set(remapJar.archiveFile)
     type = BETA
     modLoaders.add("fabric")
     changelog = rootProject.file("changelog.md").text

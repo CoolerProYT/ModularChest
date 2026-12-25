@@ -1,6 +1,6 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.neoforged.moddev'
+    id 'net.neoforged.moddev.legacyforge'
     id "me.modmuss50.mod-publish-plugin"
 }
 
@@ -9,29 +9,34 @@ repositories {
 }
 
 dependencies {
-    jarJar implementation("com.coolerpromc.coolerconfig:coolerconfig-neoforge-${minecraft_version}:${cooler_config_version}")
+    annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
+    jarJar implementation("com.coolerpromc.coolerconfig:coolerconfig-forge-${minecraft_version}:${cooler_config_version}")
 }
 
-neoForge {
-    version = neoforge_version
-    // Automatically enable neoforge AccessTransformers if the file exists
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    // Automatically enable forge AccessTransformers if the file exists
     def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
         accessTransformers.from(at.absolutePath)
     }
     runs {
         configureEach {
-            systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
-            ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
+            systemProperty('forge.enabledGameTestNamespaces', mod_id)
+            ideName = "Forge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
         }
         client {
             client()
             gameDirectory = this.mkdir(this.file('runs/client'))
         }
         data {
-            clientData()
+            data()
             gameDirectory = this.mkdir(this.file('runs/data'))
-            // DataGen can be run by - "./gradlew :neoforge:runData" in Terminal.
+            // DataGen can be run by - "./gradlew :forge:runData" in Terminal.
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
@@ -50,12 +55,22 @@ neoForge {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+mixin {
+    add(sourceSets.main, "${mod_id}.refmap.json")
+    config("${mod_id}.mixins.json")
+    config("${mod_id}.forge.mixins.json")
+}
+
+jar {
+    manifest.attributes("MixinConfigs": "${mod_id}.mixins.json,${mod_id}.forge.mixins.json")
+}
+
 // Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
     configurations.named(variant) {
         attributes {
-            attribute(loaderAttribute, 'neoforge')
+            attribute(loaderAttribute, 'forge')
         }
     }
 }
@@ -63,18 +78,18 @@ sourceSets.configureEach {
     [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
         configurations.named(variant) {
             attributes {
-                attribute(loaderAttribute, 'neoforge')
+                attribute(loaderAttribute, 'forge')
             }
         }
     }
 }
 
 publishMods {
-    file.set(jar.archiveFile)
+    file.set(tasks.named('reobfJar').flatMap { it.archiveFile })
     type = BETA
-    modLoaders.add("neoforge")
+    modLoaders.add("forge")
     changelog = rootProject.file("changelog.md").text
-    displayName = mod_id + "-" + project.version + "+" + minecraft_version + "-neoforge"
+    displayName = mod_id + "-" + project.version + "+" + minecraft_version + "-forge"
 
     curseforge {
         projectId = curseforge_project_id

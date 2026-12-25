@@ -1,34 +1,34 @@
 package com.coolerpromc.modularchest.client;
 
 import com.coolerpromc.modularchest.block.entity.ChestGroup;
+import com.coolerpromc.modularchest.mixin.LevelRendererAccessor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.blockentity.ChestRenderer;
-import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.BlockDestructionProgress;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,8 +43,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
 
-    private static final Identifier CHEST_TEXTURE = Identifier.fromNamespaceAndPath("minecraft", "textures/entity/chest/normal.png");
-    private static final Identifier CHRISTMAS_TEXTURE = Identifier.fromNamespaceAndPath("minecraft", "textures/entity/chest/christmas.png");
+    private static final ResourceLocation CHEST_TEXTURE = new ResourceLocation("minecraft", "textures/entity/chest/normal.png");
+    private static final ResourceLocation CHRISTMAS_TEXTURE = new ResourceLocation("minecraft", "textures/entity/chest/christmas.png");
 
     private static final int BODY_TOP = 9;
     private static final int LID_TOP = 14;
@@ -79,70 +79,59 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
     }
 
     @Override
-    public ModularChestRenderState createRenderState() {
-        return new ModularChestRenderState();
-    }
-
-    @Override
     public int getViewDistance() {
         return 256;
     }
 
-    public AABB computeFormationBox(ChestBlockEntity be) {
-        BlockPos pos = be.getBlockPos();
-        if (!be.hasLevel() || !be.getBlockState().is(Blocks.CHEST)) return new AABB(pos);
-        ChestGroup group = ChestGroup.find(be);
-        if (group.root() != be) return new AABB(pos);
-        int minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
-        for (ChestBlockEntity member : group.members()) {
-            BlockPos o = member.getBlockPos().subtract(pos);
-            minX = Math.min(minX, o.getX());
-            maxX = Math.max(maxX, o.getX());
-            minY = Math.min(minY, o.getY());
-            maxY = Math.max(maxY, o.getY());
-            minZ = Math.min(minZ, o.getZ());
-            maxZ = Math.max(maxZ, o.getZ());
-        }
-        return new AABB(
-            pos.getX() + minX, pos.getY() + minY, pos.getZ() + minZ,
-            pos.getX() + maxX + 1, pos.getY() + maxY + 1, pos.getZ() + maxZ + 1);
-    }
-
     @Override
-    public void extractRenderState(ChestBlockEntity be, ChestRenderState renderState, float partialTicks,
-                                   Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
-        super.extractRenderState(be, renderState, partialTicks, cameraPosition, breakProgress);
-        ModularChestRenderState state = (ModularChestRenderState) renderState;
-        state.lightByOffset.clear();
-        state.relativeOffsets = Set.of();
-        state.breaking.clear();
-        state.vanilla = true;
-        if (state.breakProgress == null) {
-            state.breakProgress = breakProgress(be.getBlockPos(), cameraPosition);
+    public void render(ChestBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight, int packedOverlay) {
+        ChestGroup group = be.hasLevel() && be.getBlockState().is(Blocks.CHEST) ? ChestGroup.find(be) : null;
+        if (group == null || group.members().size() == 1) {
+            super.render(be, partialTick, poseStack, buffers, packedLight, packedOverlay);
+            return;
         }
-        if (!be.hasLevel() || !be.getBlockState().is(Blocks.CHEST)) return;
-
-        ChestGroup group = ChestGroup.find(be);
-        if (group.members().size() == 1) return;
-        state.vanilla = false;
         if (group.root() != be) return;
 
-        state.facing = commonFacing(group);
-        Rotation inverse = switch (state.facing) {
+        Direction facing = commonFacing(group);
+        Rotation inverse = switch (facing) {
             case NORTH -> Rotation.CLOCKWISE_180;
             case EAST -> Rotation.CLOCKWISE_90;
             case WEST -> Rotation.COUNTERCLOCKWISE_90;
             default -> Rotation.NONE;
         };
+        Map<BlockPos, Integer> lightByOffset = new HashMap<>();
+        Map<BlockPos, Integer> breaking = new HashMap<>();
         for (ChestBlockEntity member : group.members()) {
             BlockPos pos = member.getBlockPos();
-            BlockPos offset = pos.subtract(be.getBlockPos()).rotate(inverse);
-            state.lightByOffset.put(offset, LightCoordsUtil.getLightCoords(be.getLevel(), pos));
-            ModelFeatureRenderer.CrumblingOverlay breaking = breakProgress(pos, cameraPosition);
-            if (breaking != null) state.breaking.put(offset, breaking);
+            lightByOffset.put(pos.subtract(be.getBlockPos()).rotate(inverse), LevelRenderer.getLightColor(be.getLevel(), pos));
+            int progress = breakProgress(pos);
+            if (progress >= 0) breaking.put(pos, progress);
         }
-        state.relativeOffsets = Set.copyOf(state.lightByOffset.keySet());
-        state.open = be.getOpenNess(partialTicks);
+
+        Mesh mesh = meshFor(Set.copyOf(lightByOffset.keySet()));
+        Lighting lighting = Lighting.of(mesh, lightByOffset, packedLight);
+        float facingYRot = facingToYRot(facing);
+        float closed = 1f - be.getOpenNess(partialTick);
+        float lid = 1f - closed * closed * closed;
+        RenderBuffers renderBuffers = Minecraft.getInstance().renderBuffers();
+        MultiBufferSource chestBuffers = breaking.containsKey(be.getBlockPos()) ? renderBuffers.bufferSource() : buffers;
+        render(mesh, poseStack, chestBuffers.getBuffer(RenderType.entityCutout(isChristmas() ? CHRISTMAS_TEXTURE : CHEST_TEXTURE)), facingYRot, lid, lighting, -1);
+
+        breaking.forEach((pos, progress) -> {
+            BlockPos offset = pos.subtract(be.getBlockPos());
+            poseStack.pushPose();
+            poseStack.translate(offset.getX(), offset.getY(), offset.getZ());
+            VertexConsumer cracks = new SheetedDecalTextureGenerator(
+                renderBuffers.crumblingBufferSource().getBuffer(ModelBakery.DESTROY_TYPES.get(progress)),
+                poseStack.last().pose(), poseStack.last().normal(), 1f);
+            poseStack.popPose();
+            render(mesh, poseStack, cracks, facingYRot, lid, lighting, mesh.cells().indexOf(offset.rotate(inverse)));
+        });
+    }
+
+    private static boolean isChristmas() {
+        LocalDate date = LocalDate.now();
+        return date.getMonth() == Month.DECEMBER && date.getDayOfMonth() >= 24 && date.getDayOfMonth() <= 26;
     }
 
     private static Direction commonFacing(ChestGroup group) {
@@ -157,63 +146,36 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return best;
     }
 
-    private static ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress(BlockPos pos, Vec3 camera) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return null;
-        SortedSet<BlockDestructionProgress> progress = level.destructionProgress().get(pos.asLong());
-        if (progress == null || progress.isEmpty()) return null;
-        PoseStack pose = new PoseStack();
-        pose.translate(pos.getX() - camera.x(), pos.getY() - camera.y(), pos.getZ() - camera.z());
-        return new ModelFeatureRenderer.CrumblingOverlay(progress.last().getProgress(), pose.last());
+    private static int breakProgress(BlockPos pos) {
+        SortedSet<BlockDestructionProgress> progress =
+            ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).modularChest$getDestructionProgress().get(pos.asLong());
+        return progress == null || progress.isEmpty() ? -1 : progress.last().getProgress();
     }
 
-    @Override
-    public void submit(ChestRenderState renderState, PoseStack poseStack, SubmitNodeCollector snc, CameraRenderState camera) {
-        ModularChestRenderState state = (ModularChestRenderState) renderState;
-        if (state.vanilla) {
-            super.submit(state, poseStack, snc, camera);
-            return;
-        }
-        if (state.relativeOffsets.isEmpty()) return;
-
-        final Set<BlockPos> offsets = state.relativeOffsets;
-        final Mesh mesh = meshFor(offsets);
-        final Lighting lighting = Lighting.of(mesh, state.lightByOffset, state.lightCoords);
-        final float facingYRot = facingToYRot(state.facing);
-        final float closed = 1f - state.open;
-        final float lid = 1f - closed * closed * closed;
-        final Identifier texture = state.material == ChestRenderState.ChestMaterialType.CHRISTMAS ? CHRISTMAS_TEXTURE : CHEST_TEXTURE;
-
-        snc.submitCustomGeometry(poseStack, RenderTypes.entityCutoutCull(texture),
-            (basePose, vc) -> render(mesh, basePose, vc, facingYRot, lid, lighting, -1));
-
-        state.breaking.forEach((offset, breaking) -> {
-            int cell = mesh.cells().indexOf(offset);
-            snc.submitCustomGeometry(poseStack, ModelBakery.DESTROY_TYPES.get(breaking.progress()), (basePose, vc) ->
-                render(mesh, basePose, new SheetedDecalTextureGenerator(vc, breaking.cameraPose(), 1f), facingYRot, lid, lighting, cell));
-        });
-    }
-
-    private static void render(Mesh mesh, PoseStack.Pose basePose, VertexConsumer vc, float facingYRot, float lid,
+    private static void render(Mesh mesh, PoseStack poseStack, VertexConsumer vc, float facingYRot, float lid,
                                Lighting lighting, int onlyCell) {
         boolean open = lid > 1f / 256f;
-        basePose.translate(0.5f, 0f, 0.5f);
-        basePose.rotate(Axis.YP.rotationDegrees(facingYRot));
-        basePose.translate(-0.5f, 0f, -0.5f);
+        poseStack.pushPose();
+        poseStack.translate(0.5f, 0f, 0.5f);
+        poseStack.mulPose(Axis.YP.rotationDegrees(facingYRot));
+        poseStack.translate(-0.5f, 0f, -0.5f);
+        PoseStack.Pose basePose = poseStack.last();
 
         PoseStack.Pose[] lidPoses = new PoseStack.Pose[mesh.lids().size()];
         for (int i = 0; i < lidPoses.length; i++) {
             Hinge hinge = mesh.lids().get(i);
-            PoseStack.Pose pose = basePose.copy();
             float inset = open ? (1 + i % 4) * LID_INSET : 0f;
             float left = hinge.left() + (hinge.wallLeft() ? -inset : inset);
             float right = hinge.right() + (hinge.wallRight() ? inset : -inset);
-            pose.translate(left, hinge.y(), hinge.z() + inset);
-            pose.rotate(Axis.XP.rotationDegrees(-lid * 90f));
-            pose.scale((right - left) / (hinge.right() - hinge.left()), 1f - inset / LID_THICKNESS, 1f - 2f * inset / hinge.depth());
-            pose.translate(-hinge.left(), -hinge.y(), -hinge.z());
-            lidPoses[i] = pose;
+            poseStack.pushPose();
+            poseStack.translate(left, hinge.y(), hinge.z() + inset);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-lid * 90f));
+            poseStack.scale((right - left) / (hinge.right() - hinge.left()), 1f - inset / LID_THICKNESS, 1f - 2f * inset / hinge.depth());
+            poseStack.translate(-hinge.left(), -hinge.y(), -hinge.z());
+            lidPoses[i] = poseStack.last();
+            poseStack.popPose();
         }
+        poseStack.popPose();
 
         for (Quad quad : mesh.quads()) {
             if (quad.interior() && !open) continue;
@@ -222,12 +184,13 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
             float[] p = quad.pos(), uv = quad.uv();
             for (int k = 0; k < 4; k++) {
                 float x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2];
-                vc.addVertex(pose, x, y, z)
-                    .setUv(uv[k * 2], uv[k * 2 + 1])
-                    .setColor(-1)
-                    .setLight(lighting.at(quad.cell(), x, y, z))
-                    .setNormal(pose, quad.nx(), quad.ny(), quad.nz())
-                    .setOverlay(OverlayTexture.NO_OVERLAY);
+                vc.vertex(pose.pose(), x, y, z)
+                    .color(255, 255, 255, 255)
+                    .uv(uv[k * 2], uv[k * 2 + 1])
+                    .overlayCoords(OverlayTexture.NO_OVERLAY)
+                    .uv2(lighting.at(quad.cell(), x, y, z))
+                    .normal(pose.normal(), quad.nx(), quad.ny(), quad.nz())
+                    .endVertex();
             }
         }
     }
@@ -242,15 +205,15 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
                 same &= lights[i] == lights[0];
             }
             if (same) return new Lighting(lights[0], cells, null, null);
-            if (lights.length == 2) return new Lighting(LightCoordsUtil.max(lights[0], lights[1]), cells, null, null);
+            if (lights.length == 2) return new Lighting(lightCoords(Math.max(blockLight(lights[0]), blockLight(lights[1])), Math.max(skyLight(lights[0]), skyLight(lights[1]))), cells, null, null);
 
             float[][] block = new float[lights.length][8], sky = new float[lights.length][8];
             for (int i = 0; i < lights.length; i++) {
                 for (int corner = 0; corner < 8; corner++) {
                     int[] around = mesh.cornerCells()[i][corner];
                     for (int cell : around) {
-                        block[i][corner] += (float) LightCoordsUtil.smoothBlock(lights[cell]) / around.length;
-                        sky[i][corner] += (float) LightCoordsUtil.smoothSky(lights[cell]) / around.length;
+                        block[i][corner] += (float) blockLight(lights[cell]) / around.length;
+                        sky[i][corner] += (float) skyLight(lights[cell]) / around.length;
                     }
                 }
             }
@@ -260,15 +223,27 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         int at(int cell, float x, float y, float z) {
             if (block == null || sky == null) return uniform;
             BlockPos c = cells.get(cell);
-            float fx = Math.clamp(x - c.getX(), 0f, 1f), fy = Math.clamp(y - c.getY(), 0f, 1f), fz = Math.clamp(z - c.getZ(), 0f, 1f);
+            float fx = Mth.clamp(x - c.getX(), 0f, 1f), fy = Mth.clamp(y - c.getY(), 0f, 1f), fz = Mth.clamp(z - c.getZ(), 0f, 1f);
             float b = 0f, s = 0f;
             for (int corner = 0; corner < 8; corner++) {
                 float weight = ((corner & 1) != 0 ? fx : 1f - fx) * ((corner & 2) != 0 ? fy : 1f - fy) * ((corner & 4) != 0 ? fz : 1f - fz);
                 b += block[cell][corner] * weight;
                 s += sky[cell][corner] * weight;
             }
-            return LightCoordsUtil.smoothPack(Math.round(b), Math.round(s));
+            return lightCoords(Math.round(b), Math.round(s));
         }
+    }
+
+    private static int blockLight(int light) {
+        return light & 0xFFFF;
+    }
+
+    private static int skyLight(int light) {
+        return light >>> 16;
+    }
+
+    private static int lightCoords(int block, int sky) {
+        return block | sky << 16;
     }
 
     private static int[][][] cornerCells(List<BlockPos> cells, Map<BlockPos, Integer> index) {
@@ -652,7 +627,7 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
     }
 
     private static int centreOfLongestRunPx(List<Integer> sortedXs) {
-        int bestStart = sortedXs.getFirst(), bestEnd = bestStart;
+        int bestStart = sortedXs.get(0), bestEnd = bestStart;
         int runStart = bestStart, previous = bestStart;
         for (int i = 1; i <= sortedXs.size(); i++) {
             boolean runEnded = i == sortedXs.size() || sortedXs.get(i) != previous + 1;
@@ -896,7 +871,7 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
     }
 
     private static void forEachRun(List<Integer> sorted, RunConsumer consumer) {
-        int start = sorted.getFirst(), prev = start;
+        int start = sorted.get(0), prev = start;
         for (int i = 1; i < sorted.size(); i++) {
             int x = sorted.get(i);
             if (x != prev + 1) {
@@ -967,11 +942,11 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
     public boolean shouldRender(ChestBlockEntity blockEntity, Vec3 cameraPosition) {
         if (!blockEntity.hasLevel() || !blockEntity.getBlockState().is(Blocks.CHEST)) return true;
         return ChestGroup.find(blockEntity).root() == blockEntity
-                && computeFormationBox(blockEntity).distanceToSqr(cameraPosition) <= getViewDistance() * getViewDistance();
+                && ChestGroup.renderBox(blockEntity).distanceToSqr(cameraPosition) <= getViewDistance() * getViewDistance();
     }
 
     @Override
-    public boolean shouldRenderOffScreen() {
+    public boolean shouldRenderOffScreen(ChestBlockEntity blockEntity) {
         return true;
     }
 }

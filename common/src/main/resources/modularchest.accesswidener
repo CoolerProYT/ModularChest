@@ -1,4 +1,3 @@
-classTweaker v1 official
+accessWidener v2 named
 accessible field net/minecraft/world/inventory/Slot x I
 accessible field net/minecraft/world/inventory/Slot y I
-accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;

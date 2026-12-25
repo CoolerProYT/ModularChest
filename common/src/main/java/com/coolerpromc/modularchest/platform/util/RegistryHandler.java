@@ -1,7 +1,7 @@
 package com.coolerpromc.modularchest.platform.util;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,8 +17,8 @@ public interface RegistryHandler<R, T extends R> extends Supplier<T> {
     default ResourceKey<R> key(){
         return holder().unwrapKey().orElse(null);
     }
-    default Identifier id(){
-        return key().identifier();
+    default ResourceLocation id(){
+        return key().location();
     }
 
     interface Items<I extends Item> extends RegistryHandler<Item, I>, ItemLike {

@@ -11,7 +11,7 @@ public class ModMenuTypes {
     public static final RegistryHandler<MenuType<?>, MenuType<ModularChestMenu>> MODULAR_CHEST = Services.REGISTRY.registerMenuType(
             "modular_chest",
             (windowId, inventory, data) -> new ModularChestMenu(windowId, inventory, data.slotCount()),
-            MenuOpenData.STREAM_CODEC
+            MenuOpenData::read
     );
 
     public static void init() {}
