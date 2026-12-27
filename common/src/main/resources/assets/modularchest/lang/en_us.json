@@ -1,3 +1,8 @@
 {
-  "message.modularchest.group_too_large": "Too many connected chests (more than %s). They work as separate chests until the group is made smaller."
+  "message.modularchest.group_too_large": "Too many connected chests (more than %s). They work as separate chests until the group is made smaller.",
+  "message.modularchest.sophisticatedstorage.both_have_upgrades": "These chests stay separate because both have upgrades. Take the upgrades out of one of them first.",
+  "message.modularchest.sophisticatedstorage.group_full": "This chest stays separate because the group would get too big (more than %s chests, or too many slots).",
+  "message.modularchest.sophisticatedstorage.no_packing": "Joined chests can't be packed. Break the chests around this one first.",
+  "message.modularchest.sophisticatedstorage.no_linking": "Joined chests can't be linked to another storage.",
+  "message.modularchest.sophisticatedstorage.too_many_drops": "This would drop about %s item stacks on the ground. Hold Shift to break it anyway."
 }
