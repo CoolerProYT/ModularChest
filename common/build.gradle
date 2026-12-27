@@ -21,7 +21,7 @@ dependencies {
     // Fabric and NeoForge both bundle MixinExtras, so it is safe to use it in common
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.3'))
 
-    compileOnly "com.coolerpromc.coolerconfig:coolerconfig-common-${minecraft_version}:${cooler_config_version}"
+    compileOnly "com.coolerpromc.coolerconfig:coolerconfig-common-${cooler_config_minecraft_version}:${cooler_config_version}"
 
 }
 

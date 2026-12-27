@@ -1,3 +1,14 @@
+## 26.4.1.0
+### Added
+- NeoForge: chests from Sophisticated Storage join in any shape too, and work as one big chest with its own screen, upgrades and settings. Needs Sophisticated Storage 1.5.143 or newer.
+
+### Changed
+- Updated to Minecraft 26.4.1. Minecraft 26.4 is no longer supported.
+- NeoForge: 26.4.1.5-beta or newer is now required.
+
+### Fixed
+- NeoForge: opening a chest failed on NeoForge 26.4.0.2 and newer.
+
 ## 26.4.0.0
 ### Changed
 - Updated to Minecraft 26.4.

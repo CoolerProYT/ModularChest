@@ -61,7 +61,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
             @Override
             public ResourceKey<Block> key() {
-                return holder.getKey();
+                return holder.unwrapKey().orElseThrow();
             }
 
             @Override
@@ -93,7 +93,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
             @Override
             public ResourceKey<Item> key() {
-                return holder.getKey();
+                return holder.unwrapKey().orElseThrow();
             }
 
             @Override
@@ -116,7 +116,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
             @Override
             public ResourceKey<BlockEntityType<?>> key() {
-                return holder.getKey();
+                return holder.unwrapKey().orElseThrow();
             }
 
             @Override
@@ -138,7 +138,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
             @Override
             public ResourceKey<MenuType<?>> key() {
-                return holder.getKey();
+                return holder.unwrapKey().orElseThrow();
             }
 
             @Override
@@ -160,7 +160,7 @@ public class NeoForgeRegistryHelper implements IRegistryHelper {
 
             @Override
             public ResourceKey<CreativeModeTab> key() {
-                return holder.getKey();
+                return holder.unwrapKey().orElseThrow();
             }
 
             @Override
