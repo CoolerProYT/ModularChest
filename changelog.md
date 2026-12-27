@@ -1,3 +1,7 @@
+## 20.1.1
+### Added
+- Forge: chests from Sophisticated Storage join in any shape too, and work as one big chest with its own screen, upgrades and settings. Needs Sophisticated Storage 1.5.33 or newer.
+
 ## 20.1.0
 ### Added
 - First version for Minecraft 1.20.1 (Fabric and Forge).

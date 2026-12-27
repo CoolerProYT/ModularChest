@@ -32,6 +32,7 @@ import java.time.Month;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -70,6 +71,11 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
     private static final Profile BODY_HEIGHT = new Profile(new int[] {0, 1}, new int[] {7, 8}, 2, 5);
     private static final Profile LID_HEIGHT = new Profile(new int[] {0, 1, 2, 3, 4}, new int[0], 0, 1);
 
+    private static final int ALL_CELLS = -1;
+    private static final int WHITE = -1;
+
+    public enum Part { ALL, BODY, LATCH }
+
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
 
     private static final Map<Set<BlockPos>, Mesh> MESH_CACHE = new ConcurrentHashMap<>();
@@ -93,19 +99,14 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         if (group.root() != be) return;
 
         Direction facing = commonFacing(group);
-        Rotation inverse = switch (facing) {
-            case NORTH -> Rotation.CLOCKWISE_180;
-            case EAST -> Rotation.CLOCKWISE_90;
-            case WEST -> Rotation.COUNTERCLOCKWISE_90;
-            default -> Rotation.NONE;
-        };
+        Rotation inverse = rotationToSouth(facing);
         Map<BlockPos, Integer> lightByOffset = new HashMap<>();
         Map<BlockPos, Integer> breaking = new HashMap<>();
         for (ChestBlockEntity member : group.members()) {
             BlockPos pos = member.getBlockPos();
             lightByOffset.put(pos.subtract(be.getBlockPos()).rotate(inverse), LevelRenderer.getLightColor(be.getLevel(), pos));
             int progress = breakProgress(pos);
-            if (progress >= 0) breaking.put(pos, progress);
+            if (progress >= 0) breaking.put(pos.subtract(be.getBlockPos()), progress);
         }
 
         Mesh mesh = meshFor(Set.copyOf(lightByOffset.keySet()));
@@ -114,19 +115,57 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         float closed = 1f - be.getOpenNess(partialTick);
         float lid = 1f - closed * closed * closed;
         RenderBuffers renderBuffers = Minecraft.getInstance().renderBuffers();
-        MultiBufferSource chestBuffers = breaking.containsKey(be.getBlockPos()) ? renderBuffers.bufferSource() : buffers;
-        render(mesh, poseStack, chestBuffers.getBuffer(RenderType.entityCutout(isChristmas() ? CHRISTMAS_TEXTURE : CHEST_TEXTURE)), facingYRot, lid, lighting, -1);
+        MultiBufferSource chestBuffers = breaking.containsKey(BlockPos.ZERO) ? renderBuffers.bufferSource() : buffers;
+        render(mesh, poseStack, chestBuffers.getBuffer(RenderType.entityCutout(isChristmas() ? CHRISTMAS_TEXTURE : CHEST_TEXTURE)), facingYRot, lid, lighting, ALL_CELLS, WHITE, Part.ALL);
 
-        breaking.forEach((pos, progress) -> {
-            BlockPos offset = pos.subtract(be.getBlockPos());
+        renderCracks(poseStack, mesh, lighting, breaking, inverse, facingYRot, lid);
+    }
+
+    private static void renderCracks(PoseStack poseStack, Mesh mesh, Lighting lighting, Map<BlockPos, Integer> breakingByOffset,
+                                     Rotation inverse, float facingYRot, float lid) {
+        breakingByOffset.forEach((offset, progress) -> {
             poseStack.pushPose();
             poseStack.translate(offset.getX(), offset.getY(), offset.getZ());
-            VertexConsumer cracks = new SheetedDecalTextureGenerator(
-                renderBuffers.crumblingBufferSource().getBuffer(ModelBakery.DESTROY_TYPES.get(progress)),
-                poseStack.last().pose(), poseStack.last().normal(), 1f);
+            VertexConsumer crackBuffer = Minecraft.getInstance().renderBuffers().crumblingBufferSource().getBuffer(ModelBakery.DESTROY_TYPES.get(progress));
+            VertexConsumer cracks = new SheetedDecalTextureGenerator(crackBuffer, poseStack.last().pose(), poseStack.last().normal(), 1f);
             poseStack.popPose();
-            render(mesh, poseStack, cracks, facingYRot, lid, lighting, mesh.cells().indexOf(offset.rotate(inverse)));
+            int cell = mesh.cells().indexOf(offset.rotate(inverse));
+            render(mesh, poseStack, cracks, facingYRot, lid, lighting, cell, WHITE, Part.ALL);
         });
+    }
+
+    public static void renderGroup(PoseStack poseStack, VertexConsumer vc, Map<BlockPos, Integer> lightByOffset, Direction facing,
+                                   float lid, int color, Part part) {
+        Mesh mesh = meshFor(lightByOffset.keySet());
+        Lighting lighting = Lighting.of(mesh, lightByOffset, 0);
+        render(mesh, poseStack, vc, facingToYRot(facing), lid, lighting, ALL_CELLS, color, part);
+    }
+
+    public static void renderGroupCracks(PoseStack poseStack, Map<BlockPos, Integer> lightByOffset, Map<BlockPos, Integer> breakingByOffset,
+                                         Direction facing, float lid) {
+        if (breakingByOffset.isEmpty()) return;
+        Mesh mesh = meshFor(lightByOffset.keySet());
+        Lighting lighting = Lighting.of(mesh, lightByOffset, 0);
+        renderCracks(poseStack, mesh, lighting, breakingByOffset, rotationToSouth(facing), facingToYRot(facing), lid);
+    }
+
+    public static Vec3 mainLatchOffset(Set<BlockPos> offsets) {
+        Mesh mesh = meshFor(Set.copyOf(offsets));
+        double centrePx = mesh.cells().stream().mapToInt(cell -> cell.getX() * 16 + 8).average().orElseThrow();
+        Comparator<Latch> highestFirst = Comparator.comparing(Latch::y, Comparator.reverseOrder());
+        Comparator<Latch> closestToCentre = Comparator.comparingDouble(latch -> Math.abs(latch.centrePx() - centrePx));
+        Latch mainLatch = mesh.latches().stream().min(highestFirst.thenComparing(closestToCentre)).orElse(null);
+        if (mainLatch == null) return Vec3.ZERO;
+        return new Vec3((mainLatch.centrePx() - 8) / 16.0, mainLatch.y(), mainLatch.frontZ());
+    }
+
+    public static Rotation rotationToSouth(Direction facing) {
+        return switch (facing) {
+            case NORTH -> Rotation.CLOCKWISE_180;
+            case EAST -> Rotation.CLOCKWISE_90;
+            case WEST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
     }
 
     private static boolean isChristmas() {
@@ -146,14 +185,14 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return best;
     }
 
-    private static int breakProgress(BlockPos pos) {
+    public static int breakProgress(BlockPos pos) {
         SortedSet<BlockDestructionProgress> progress =
             ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).modularChest$getDestructionProgress().get(pos.asLong());
         return progress == null || progress.isEmpty() ? -1 : progress.last().getProgress();
     }
 
     private static void render(Mesh mesh, PoseStack poseStack, VertexConsumer vc, float facingYRot, float lid,
-                               Lighting lighting, int onlyCell) {
+                               Lighting lighting, int onlyCell, int color, Part part) {
         boolean open = lid > 1f / 256f;
         poseStack.pushPose();
         poseStack.translate(0.5f, 0f, 0.5f);
@@ -180,12 +219,13 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         for (Quad quad : mesh.quads()) {
             if (quad.interior() && !open) continue;
             if (onlyCell >= 0 && quad.cell() != onlyCell) continue;
+            if (part == Part.BODY && quad.latch() || part == Part.LATCH && !quad.latch()) continue;
             PoseStack.Pose pose = quad.lid() >= 0 ? lidPoses[quad.lid()] : basePose;
             float[] p = quad.pos(), uv = quad.uv();
             for (int k = 0; k < 4; k++) {
                 float x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2];
                 vc.vertex(pose.pose(), x, y, z)
-                    .color(255, 255, 255, 255)
+                    .color(color)
                     .uv(uv[k * 2], uv[k * 2 + 1])
                     .overlayCoords(OverlayTexture.NO_OVERLAY)
                     .uv2(lighting.at(quad.cell(), x, y, z))
@@ -274,11 +314,11 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         return mesh;
     }
 
-    private record Quad(float[] pos, float[] uv, float nx, float ny, float nz, int cell, int lid, boolean interior) {}
+    private record Quad(float[] pos, float[] uv, float nx, float ny, float nz, int cell, int lid, boolean interior, boolean latch) {}
 
     private record Hinge(float y, float z, float depth, float left, float right, boolean wallLeft, boolean wallRight) {}
 
-    private record Mesh(List<BlockPos> cells, List<Hinge> lids, List<Quad> quads, int[][][] cornerCells) {}
+    private record Mesh(List<BlockPos> cells, List<Hinge> lids, List<Quad> quads, int[][][] cornerCells, List<Latch> latches) {}
 
     private record Latch(int centrePx, int frontZ, int y) {}
 
@@ -312,7 +352,8 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         buildBodySides(offsets, cells, bounds, quads, latchByCell);
         buildBottoms(offsets, cells, bounds, quads);
 
-        return new Mesh(List.copyOf(cells), List.copyOf(hinges), List.copyOf(quads), cornerCells(cells, index));
+        List<Latch> latches = latchByCell.values().stream().distinct().toList();
+        return new Mesh(List.copyOf(cells), List.copyOf(hinges), List.copyOf(quads), cornerCells(cells, index), latches);
     }
 
     private record Bounds(int minX, int maxX, int minY, int minZ, int maxZ) {}
@@ -618,12 +659,12 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
             }
         }
 
-        addQuad(quads, Face.SOUTH, z1, x0, x1, y0, y1, 4, 6, 1, 5, cell, lidIndex, false);
-        addQuad(quads, Face.NORTH, z0, x0, x1, y0, y1, 3, 1, 1, 5, cell, lidIndex, false);
-        addQuad(quads, Face.EAST, x1, z0, z1, y0, y1, 4, 3, 1, 5, cell, lidIndex, false);
-        addQuad(quads, Face.WEST, x0, z0, z1, y0, y1, 0, 1, 1, 5, cell, lidIndex, false);
-        addQuad(quads, Face.UP, y1, x0, x1, z0, z1, 1, 3, 0, 1, cell, lidIndex, false);
-        addQuad(quads, Face.DOWN, y0, x0, x1, z0, z1, 3, 5, 0, 1, cell, lidIndex, false);
+        addQuad(quads, Face.SOUTH, z1, x0, x1, y0, y1, 4, 6, 1, 5, cell, lidIndex, false, true);
+        addQuad(quads, Face.NORTH, z0, x0, x1, y0, y1, 3, 1, 1, 5, cell, lidIndex, false, true);
+        addQuad(quads, Face.EAST, x1, z0, z1, y0, y1, 4, 3, 1, 5, cell, lidIndex, false, true);
+        addQuad(quads, Face.WEST, x0, z0, z1, y0, y1, 0, 1, 1, 5, cell, lidIndex, false, true);
+        addQuad(quads, Face.UP, y1, x0, x1, z0, z1, 1, 3, 0, 1, cell, lidIndex, false, true);
+        addQuad(quads, Face.DOWN, y0, x0, x1, z0, z1, 3, 5, 0, 1, cell, lidIndex, false, true);
     }
 
     private static int centreOfLongestRunPx(List<Integer> sortedXs) {
@@ -887,11 +928,11 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
         int vb0 = st.vSign() > 0 ? o.vFirst : o.vFirst + 1;
         int vb1 = st.vSign() > 0 ? o.vLast + 1 : o.vLast;
         addQuad(out, face, plane, o.key.a0() - OVERLAP, o.key.a1() + OVERLAP, o.b0 - OVERLAP, o.lastB + 1 + OVERLAP,
-            o.key.ua0(), o.key.ua1(), vb0, vb1, o.key.cell(), lid, interior);
+            o.key.ua0(), o.key.ua1(), vb0, vb1, o.key.cell(), lid, interior, false);
     }
 
     private static void addQuad(List<Quad> out, Face face, float plane, float a0, float a1, float b0, float b1,
-                                float ua0, float ua1, float vb0, float vb1, int cell, int lid, boolean interior) {
+                                float ua0, float ua1, float vb0, float vb1, int cell, int lid, boolean interior, boolean latch) {
         float[][] corners = {{a0, b0}, {a1, b0}, {a1, b1}, {a0, b1}};
         float[][] uvs = {{ua0, vb0}, {ua1, vb0}, {ua1, vb1}, {ua0, vb1}};
         float nx = 0, ny = 0, nz = 0;
@@ -925,7 +966,7 @@ public class ModularChestRenderer extends ChestRenderer<ChestBlockEntity> {
             uv[k * 2] = (uvs[o][0] + Math.signum((ua0 + ua1) / 2f - uvs[o][0]) * OVERLAP) / 64f;
             uv[k * 2 + 1] = (uvs[o][1] + Math.signum((vb0 + vb1) / 2f - uvs[o][1]) * OVERLAP) / 64f;
         }
-        out.add(new Quad(pos, uv, nx, ny, nz, cell, lid, interior));
+        out.add(new Quad(pos, uv, nx, ny, nz, cell, lid, interior, latch));
     }
 
     private static float facingToYRot(Direction dir) {

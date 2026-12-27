@@ -6,11 +6,33 @@ plugins {
 
 repositories {
     maven { url = 'https://maven.coolerpromc.com/releases/' }
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://api.modrinth.com/maven' }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+obfuscation {
+    createRemappingConfiguration(configurations.localRuntime)
 }
 
 dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
     jarJar implementation("com.coolerpromc.coolerconfig:coolerconfig-forge-${minecraft_version}:${cooler_config_version}")
+
+    modCompileOnly("maven.modrinth:sophisticated-storage:${sophisticated_storage_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:sophisticated-core:${sophisticated_core_version}") { transitive = false }
+    modLocalRuntime("maven.modrinth:sophisticated-storage:${sophisticated_storage_version}") { transitive = false }
+    modLocalRuntime("maven.modrinth:sophisticated-core:${sophisticated_core_version}") { transitive = false }
 }
 
 legacyForge {
@@ -59,10 +81,11 @@ mixin {
     add(sourceSets.main, "${mod_id}.refmap.json")
     config("${mod_id}.mixins.json")
     config("${mod_id}.forge.mixins.json")
+    config("${mod_id}.sophisticatedstorage.mixins.json")
 }
 
 jar {
-    manifest.attributes("MixinConfigs": "${mod_id}.mixins.json,${mod_id}.forge.mixins.json")
+    manifest.attributes("MixinConfigs": "${mod_id}.mixins.json,${mod_id}.forge.mixins.json,${mod_id}.sophisticatedstorage.mixins.json")
 }
 
 // Implement mcgradleconventions loader attribute
@@ -98,6 +121,8 @@ publishMods {
 
         client = true
         server = true
+
+        optional("sophisticated-storage")
     }
 
     modrinth {
@@ -106,5 +131,7 @@ publishMods {
         minecraftVersions.add(minecraft_version)
 
         environment = CLIENT_AND_SERVER
+
+        optional("sophisticated-storage")
     }
 }

@@ -18,6 +18,20 @@ Trapped chests and ender chests are not changed.
 
 If you keep two chests separate but later connect them another way around, they will still become one group.
 
+## Sophisticated Storage
+
+On Forge, chests from [Sophisticated Storage](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage) can join in any shape too. You don't have to install it, it's only an extra.
+
+- **One big chest:** joined chests share one inventory. You get the normal Sophisticated Storage screen, and upgrades, sorting and settings work on the whole group. The number of upgrade slots stays the same as for one chest.
+- **What joins:** chests of the same tier, wood and colors. Place a new chest next to the others, Shift works the same as above.
+- **Old chests are safe:** chests that are already in your world stay as they are, until you place a new one next to them.
+- **Both have upgrades:** two chests that both have upgrades don't join. Take the upgrades out of one of them first.
+- **Tier upgrades:** they change the whole group at once, and use one item for each chest.
+- **Breaking a chest:** its items move to free space in the group. If a lot of items would drop, you get a warning first. Hold Shift to break it anyway.
+- **Not for groups:** you can't use packing tape on joined chests, or link them to another storage.
+
+If you remove Modular Chest later, items that don't fit in a single chest drop on the ground where the chest is. Split big groups before you remove it.
+
 ## What happens when I break a chest?
 
 Your items are safe. Items from the broken chest move into the other chests in the group. If there is no space left, the rest drops on the ground.

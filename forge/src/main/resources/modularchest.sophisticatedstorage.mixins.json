@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.coolerpromc.modularchest.forge.compat.sophisticatedstorage.mixin",
+  "plugin": "com.coolerpromc.modularchest.forge.compat.sophisticatedstorage.SophisticatedStorageMixinPlugin",
+  "refmap": "${mod_id}.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "BlockItemMixin",
+    "ChestBlockEntityMixin",
+    "ChestBlockMixin",
+    "CommonEventHandlerMixin",
+    "HopperUpgradeWrapperMixin",
+    "StorageContainerMenuMixin",
+    "StoragePositionGroupsMixin",
+    "StorageSettingsContainerMenuMixin",
+    "StorageTierUpgradeDefinitionMixin",
+    "StorageTierUpgradeItemMixin",
+    "TierUpgradeDefinitionInvoker"
+  ],
+  "client": [
+    "client.ChestRendererMixin",
+    "client.ChestSubRendererMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
