@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.coolerpromc.modularchest.neoforge.compat.sophisticatedstorage.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockItemMixin",
+    "ChestBlockEntityMixin",
+    "ChestBlockMixin",
+    "CommonEventHandlerMixin",
+    "HopperUpgradeWrapperMixin",
+    "StorageContainerMenuMixin",
+    "StoragePositionGroupsMixin",
+    "StorageTierUpgradeDefinitionMixin",
+    "StorageTierUpgradeItemMixin",
+    "TierUpgradeDefinitionInvoker"
+  ],
+  "client": [
+    "client.ChestRenderStateMixin",
+    "client.ChestRendererMixin",
+    "client.ChestSubRendererMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
