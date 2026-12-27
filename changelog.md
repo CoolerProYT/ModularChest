@@ -1,3 +1,10 @@
+## 26.1.2.2
+### Added
+- NeoForge: chests from Sophisticated Storage join in any shape too, and work as one big chest with its own screen, upgrades and settings. Needs Sophisticated Storage 1.5.147 or newer.
+
+### Changed
+- NeoForge: 26.1.2.130 or newer is now required.
+
 ## 26.1.2.1
 ### Added
 - Regular chests connect in any direction and open as one scrollable inventory.
