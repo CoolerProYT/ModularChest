@@ -6,10 +6,28 @@ plugins {
 
 repositories {
     maven { url = 'https://maven.coolerpromc.com/releases/' }
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://api.modrinth.com/maven' }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
     jarJar implementation("com.coolerpromc.coolerconfig:coolerconfig-neoforge-${minecraft_version}:${cooler_config_version}")
+
+    compileOnly("maven.modrinth:sophisticated-storage:${sophisticated_storage_version}") { transitive = false }
+    compileOnly("maven.modrinth:sophisticated-core:${sophisticated_core_version}") { transitive = false }
+    localRuntime("maven.modrinth:sophisticated-storage:${sophisticated_storage_version}") { transitive = false }
+    localRuntime("maven.modrinth:sophisticated-core:${sophisticated_core_version}") { transitive = false }
 }
 
 neoForge {
@@ -87,6 +105,8 @@ publishMods {
 
         client = true
         server = true
+
+        optional("sophisticated-storage")
     }
 
     modrinth {
@@ -95,5 +115,7 @@ publishMods {
         minecraftVersions.add(minecraft_version)
 
         environment = CLIENT_AND_SERVER
+
+        optional("sophisticated-storage")
     }
 }

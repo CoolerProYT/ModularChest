@@ -1,3 +1,10 @@
+## 21.1.1
+### Added
+- NeoForge: chests from Sophisticated Storage join in any shape too, and work as one big chest with its own screen, upgrades and settings. Needs Sophisticated Storage 1.6.32 or newer.
+
+### Changed
+- NeoForge: 21.1.229 or newer is now required.
+
 ## 21.1.0
 ### Added
 - First version for Minecraft 1.21.1 (Fabric and NeoForge).
